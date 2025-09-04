@@ -19,12 +19,9 @@ export default function ListPage() {
       if (ev.data?.type === "hello" && ev.data.pid === pid) {
         // Use window.location to ensure we get the current hash, even if React Router hasn't updated
         const returnTo = window.location.pathname + window.location.search + window.location.hash;
-        const windowHash = window.location.hash;
         console.log("ListPage responding to hello:", { 
           pid, 
           returnTo, 
-          locationHash: location.hash, 
-          windowHash,
           fullWindowLocation: window.location.href 
         });
         ch.postMessage({ type: "returnTo", pid, returnTo });

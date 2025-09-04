@@ -20,6 +20,7 @@ export default function DetailPage() {
     if (!pid) return;
     const ch = new BroadcastChannel(CHANNEL);
     let done = false;
+    
     const timeout = setTimeout(() => {
       if (!done) {
         setReturnTo(null);
@@ -53,11 +54,16 @@ export default function DetailPage() {
   useEffect(() => {
     console.log({ answered, returnTo });
     if (seededRef.current || !answered || !returnTo) return;
+    
+    // Clean up the URL by removing the PID parameter
+    const url = new URL(window.location.href);
+    url.searchParams.delete('pid');
+    const cleanUrl = url.pathname + url.search + url.hash;
+    
     history.replaceState(null, "", returnTo); // Put the list behind this page
-    const current = location.pathname + location.search + location.hash; // Restore current detail as top
-    history.pushState(null, "", current);
+    history.pushState(null, "", cleanUrl); // Restore current detail as top (without PID)
     seededRef.current = true;
-  }, [answered, returnTo, location.pathname, location.search, location.hash]);
+  }, [answered, returnTo]);
 
   const detailUrl = location.pathname + location.search + location.hash;
 
