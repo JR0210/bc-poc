@@ -1,39 +1,17 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useState } from "react";
 import { useLocation } from "react-router-dom";
 import Card from "../components/Card";
 import Row from "../components/Row";
 import Shell from "../components/Shell";
-import { CHANNEL } from "../constants";
 import { makePid } from "../utils/pid";
+import { useReturnToProvider } from "../utils/broadcastChannel";
 
 export default function ListPage() {
   const location = useLocation();
   const [pid] = useState(makePid); // stable page-instance id
-  const channelRef = useRef<BroadcastChannel | null>(null);
-
-  // Open a single channel for this page and answer hello(pid)
-  useEffect(() => {
-    const ch = new BroadcastChannel(CHANNEL);
-    channelRef.current = ch;
-    const onMsg = (ev: MessageEvent) => {
-      if (ev.data?.type === "hello" && ev.data.pid === pid) {
-        // Use window.location to ensure we get the current hash, even if React Router hasn't updated
-        const returnTo = window.location.pathname + window.location.search + window.location.hash;
-        console.log("ListPage responding to hello:", { 
-          pid, 
-          returnTo, 
-          fullWindowLocation: window.location.href 
-        });
-        ch.postMessage({ type: "returnTo", pid, returnTo });
-      }
-    };
-    ch.addEventListener("message", onMsg);
-    return () => {
-      ch.removeEventListener("message", onMsg);
-      ch.close();
-      channelRef.current = null;
-    };
-  }, [pid, location.pathname, location.search, location.hash]);
+  
+  // Use custom hook for BroadcastChannel logic
+  useReturnToProvider(pid, location);
 
   // Utilities to play with hash-based filters
   const addRandomHashParam = () => {

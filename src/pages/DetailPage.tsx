@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo } from "react";
 import { useLocation, useParams } from "react-router-dom";
 import Card from "../components/Card";
 import Row from "../components/Row";
 import Shell from "../components/Shell";
-import { CHANNEL } from "../constants";
+import { useReturnToHandshake, useHistorySeeding } from "../utils/broadcastChannel";
 
 export default function DetailPage() {
   const { id } = useParams();
@@ -12,58 +12,10 @@ export default function DetailPage() {
     () => new URLSearchParams(window.location.search).get("pid") || "",
     []
   );
-  const [returnTo, setReturnTo] = useState<string | null>(null);
-  const [answered, setAnswered] = useState(false);
-
-  // Handshake: ask the list tab (by pid) for returnTo
-  useEffect(() => {
-    if (!pid) return;
-    const ch = new BroadcastChannel(CHANNEL);
-    let done = false;
-    
-    const timeout = setTimeout(() => {
-      if (!done) {
-        setReturnTo(null);
-        setAnswered(false);
-      }
-    }, 300);
-
-    const onMsg = (ev: MessageEvent) => {
-      if (ev.data?.type === "returnTo" && ev.data.pid === pid) {
-        done = true;
-        clearTimeout(timeout);
-        console.log("DetailPage received returnTo:", { pid, returnTo: ev.data.returnTo });
-        setReturnTo(ev.data.returnTo || null);
-        setAnswered(true);
-        ch.close();
-      }
-    };
-
-    ch.addEventListener("message", onMsg);
-    ch.postMessage({ type: "hello", pid });
-
-    return () => {
-      clearTimeout(timeout);
-      ch.removeEventListener("message", onMsg);
-      ch.close();
-    };
-  }, [pid]);
-
-  // Back seeding: only seed if we got an answer (implies new tab/window scenario)
-  const seededRef = useRef(false);
-  useEffect(() => {
-    console.log({ answered, returnTo });
-    if (seededRef.current || !answered || !returnTo) return;
-    
-    // Clean up the URL by removing the PID parameter
-    const url = new URL(window.location.href);
-    url.searchParams.delete('pid');
-    const cleanUrl = url.pathname + url.search + url.hash;
-    
-    history.replaceState(null, "", returnTo); // Put the list behind this page
-    history.pushState(null, "", cleanUrl); // Restore current detail as top (without PID)
-    seededRef.current = true;
-  }, [answered, returnTo]);
+  
+  // Use custom hooks for cleaner separation of concerns
+  const { returnTo, answered } = useReturnToHandshake(pid);
+  useHistorySeeding(answered, returnTo);
 
   const detailUrl = location.pathname + location.search + location.hash;
 
